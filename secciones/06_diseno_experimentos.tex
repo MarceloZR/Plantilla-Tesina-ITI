@@ -89,8 +89,7 @@ La evaluación considera diez métricas:
 La exactitud, la perplejidad y la pérdida caracterizan la calidad de las predicciones; memoria, latencia, velocidad y energía describen el desempeño de ejecución; tamaño, bits por peso y compresión son indicadores de almacenamiento y representación. Estas métricas permiten estudiar tanto la calidad de las respuestas como la viabilidad técnica.
 
 \subsubsection{Diseño experimental}
-
-Se emplea un diseño comparativo por bloques, donde cada pregunta del conjunto de evaluación constituye un bloque. Los modelos reciben los mismos enunciados y opciones, y sus respuestas se contrastan con la clave correspondiente.
+Se estableció un diseño experimental comparativo por bloques, en el que cada pregunta del conjunto de evaluación constituye un bloque. Para realizar comparaciones entre implementaciones, estas deben responder los mismos enunciados y opciones, y sus respuestas deben contrastarse con la clave correspondiente.
 
 El procedimiento comprende preparar la implementación, ejecutar las preguntas, evaluar las respuestas y organizar los registros en archivos CSV. Este diseño permite comparar la exactitud sobre unidades comunes. Para las métricas computacionales se consideran también las diferencias de configuración y formato de los modelos, que pueden afectar las mediciones.
 
@@ -108,7 +107,7 @@ La comparación experimental utiliza como referencia las respuestas correctas de
 
 Como referencias del Estado del arte se consideran BitNet, basado en entrenamiento con pesos de baja precisión \cite{bitnetJMLR2025}; PT-BitNet, que aplica cuantización posterior al entrenamiento \cite{ptBitnet2025}; y el estudio comparativo de técnicas de compresión en distintas plataformas realizado por Hildebrand y colaboradores \cite{compressionComparison2026}. Estos trabajos permiten contrastar enfoques de representación y criterios de eficiencia.
 
-Los valores publicados se utilizan como contexto técnico y no como mediciones directamente equivalentes cuando difieren los modelos, datos, equipos o procedimientos. No se declara una línea base propia de precisión completa si no se dispone de su ejecución comparable.
+Los resultados reportados en los trabajos del Estado del arte se emplean únicamente como referencias técnicas, debido a las diferencias en los modelos, conjuntos de datos, entornos de ejecución y procedimientos experimentales. En consecuencia, no se establece una línea base propia de precisión completa, puesto que no se dispone de ejecuciones realizadas bajo condiciones equivalentes que permitan efectuar una comparación experimental válida.
 
 \subsubsection{Repeticiones y semillas}
 
@@ -126,11 +125,36 @@ Las métricas continuas se resumirán mediante valores y medidas de dispersión.
 
 \subsubsection{Reproducibilidad}
 
-Las pruebas se desarrollan en un emulador Android 17 (API 37), arquitectura x86\_64, preparado con Android Studio, SDK, NDK y ADB. La ejecución se realiza desde terminal mediante herramientas basadas en \texttt{llama.cpp} y archivos GGUF cuando son compatibles. El conjunto de evaluación corresponde a ARC-Easy, partición \textit{test}, disponible en \url{https://huggingface.co/datasets/allenai/ai2_arc}.
+La evaluación de BitNet b1.58 se realizó en un emulador Android 17 (API 37), con arquitectura x86\_64, preparado mediante Android Studio, SDK, NDK y ADB. La inferencia se ejecutó desde terminal con una herramienta basada en \texttt{llama.cpp} y el archivo de pesos GGUF \texttt{ggml-model-i2\_s.gguf}. Se utilizó la partición \textit{test} de ARC-Easy, disponible en \url{https://huggingface.co/datasets/allenai/ai2_arc}.
 
-Los archivos CSV organizan las consultas, las respuestas y las métricas; las evidencias de ejecución permiten revisar el procedimiento. El repositorio \url{https://github.com/MarceloZR/Plantilla-Tesina-ITI} contiene la documentación de la tesina, por lo que no se presenta como repositorio del código ejecutable de las pruebas.
+El procedimiento se organizó en tres terminales: una para iniciar el emulador, otra para ejecutar el servidor de inferencia y una tercera para conectar el servidor con el evaluador de Python. A continuación, se documentan los comandos correspondientes.
 
-Para reproducir exactamente cada ejecución deben identificarse el equipo anfitrión, las versiones de software, el archivo y formato de pesos, los parámetros de generación y las semillas. La documentación revisada no acredita todos esos datos para cada implementación; esta carencia limita la repetición exacta del experimento y se declara expresamente, sin asignar configuraciones no verificadas.
+\paragraph{Terminal 1: emulador.}
+Se inició el emulador sin interfaz gráfica y con SwiftShader. Las opciones de inicio evitaron cargar y guardar instantáneas del dispositivo virtual.
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible]
+"$HOME/Android/Sdk/emulator/emulator" -avd Medium_Phone_API_37.0 -no-window -no-snapshot-load -no-snapshot-save -gpu swiftshader -qemu -cpu host
+\end{lstlisting}
+
+\paragraph{Terminal 2: servidor de inferencia.}
+ADB identificó el emulador como \texttt{emulator-5554}. Se inició el servidor de BitNet b1.58 con el ejecutable \texttt{llama-server-relu-sqr}, contexto de 1,024 tokens, dos hilos y puerto 8080.
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible]
+adb devices
+adb shell '/data/local/tmp/bitnet/bin/llama-server-relu-sqr -m /data/local/tmp/bitnet/modelos/ggml-model-i2_s.gguf --override-kv tokenizer.ggml.pre=str:llama-bpe --host 127.0.0.1 --port 8080 -c 1024 -t 2'
+\end{lstlisting}
+
+\paragraph{Terminal 3: evaluación automatizada.}
+Se realizó el reenvío del puerto local 18080 al puerto 8080 del emulador y se utilizó un script de Python para procesar las preguntas de ARC-Easy en bloques de hasta 50 registros.
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible]
+adb forward tcp:18080 tcp:8080
+python "$HOME/LLM-Pruebas/Benchmark-ARC/evaluar_gguf_bloques.py" --experimento BitNet_corregido_swiftshader --tamano 50
+\end{lstlisting}
+
+El script envió las preguntas al modelo, recuperó sus respuestas, las comparó con las claves correctas y organizó los resultados en archivos CSV, tanto por pregunta como en un resumen de métricas. La evaluación de 2,376 reactivos se distribuyó en 48 bloques: 47 de 50 preguntas y uno final de 26. Los registros se conservaron en \texttt{Benchmark-ARC/resultados} para su revisión posterior.
+
+Para facilitar la reproducción del procedimiento experimental, se requiere conservar el script de evaluación, los archivos de pesos, las versiones de las herramientas y la configuración de inferencia utilizada. Asimismo, el registro de las semillas y los parámetros de generación permitirá fortalecer la reproducibilidad en futuras ejecuciones.
 
 \subsubsection{Parámetros experimentales}
 
@@ -240,6 +264,25 @@ En estas primeras pruebas, la configuración con mayor exactitud registró un co
 \label{fig:memoria_62}
 \end{figure}
 
+Como parte de la nueva metodología experimental, se realizó una evaluación de BitNet b1.58 utilizando el conjunto de datos ARC-Easy. Este procedimiento permitió obtener resultados cuantitativos y organizar la información para su posterior análisis. La Tabla~\ref{tab:resultados_arc_easy} presenta los resultados generales obtenidos.
+
+\begin{table}[H]
+\centering
+\caption{Resultados de la evaluación de BitNet b1.58 con ARC-Easy.}
+\label{tab:resultados_arc_easy}
+\begin{tabular}{lr}
+\toprule
+Indicador & Resultado \\
+\midrule
+Conjunto de datos & ARC-Easy (test) \\
+Preguntas evaluadas & 2,376 \\
+Respuestas correctas & 1,842 \\
+Respuestas incorrectas & 534 \\
+Exactitud & 77.53\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \filbreak
 \subsubsection{Comparación con las líneas base y análisis estadístico}
 
@@ -247,14 +290,14 @@ En las diez preguntas iniciales, BitNet b1.58 obtuvo 10 aciertos (100\,\%) y FBI
 
 El contraste exacto de McNemar para los aciertos de las mismas diez consultas produjo $p=0.001953125$. Los intervalos de confianza de Wilson al 95\,\% fueron de 72.25--100\,\% y de 0--27.75\,\%, respectivamente. Estas cifras corresponden únicamente a las preguntas iniciales y no a ARC-Easy. No se dispuso de una línea base de precisión completa ejecutada en condiciones equivalentes ni de suficientes repeticiones para calcular la media $\pm$ desviación estándar de memoria y velocidad.
 
+La evaluación posterior con ARC-Easy permitió obtener resultados cuantitativos de BitNet b1.58 sobre la partición completa de prueba. Como se muestra en la Tabla~\ref{tab:resultados_arc_easy}, los resultados obtenidos permiten analizar el desempeño del modelo en este conjunto de preguntas y constituyen una referencia para el desarrollo de la investigación.
+
 \subsubsection{Resultados negativos, errores y cambio de metodología}
+Las primeras pruebas evidenciaron respuestas incorrectas, repeticiones de texto y salidas incompletas debido al límite de 24 tokens. Algunas implementaciones también presentaron dificultades de compatibilidad durante su ejecución.
 
-Durante las primeras pruebas se registraron respuestas incorrectas, repeticiones de texto y salidas incompletas por el límite de 24 tokens. Algunas implementaciones también presentaron dificultades de compatibilidad durante su ejecución.
+Durante el procedimiento inicial se identificaron tres errores principales: el uso de únicamente diez preguntas elaboradas manualmente, la ausencia de registros CSV desde el comienzo y la falta de un método consistente para obtener las diez métricas. En consecuencia, algunas mediciones no pudieron obtenerse y se representan con un guion (-) en la Tabla~\ref{tab:resultados_62}; esto no significa que su valor fuera cero.
 
-Reconocí tres errores principales en el procedimiento inicial: utilicé solo diez preguntas manuales, no organicé los resultados en archivos CSV desde el comienzo y no establecí una forma consistente de obtener las diez métricas. Por ello, varias mediciones quedaron sin obtener y se representan con un guion (-) en la Tabla~\ref{tab:resultados_62}; esto no significa que su valor fuera cero.
-
-Para corregir estos errores cambié la metodología de trabajo. Incorporé ARC-Easy, con 2,376 preguntas en su partición de prueba, y organicé los registros en archivos CSV para relacionar consultas, respuestas y métricas. Las pruebas iniciales se conservaron como evidencia de los resultados obtenidos y de las dificultades encontradas. No se presentan aquí resultados estadísticos de ARC-Easy porque los registros disponibles todavía no permiten verificarlos.
-
+Para corregir estos errores se modificó la metodología de trabajo. Se incorporó ARC-Easy, con 2,376 preguntas en su partición de prueba, y se organizaron los registros en archivos CSV para relacionar consultas, respuestas y métricas. Las pruebas iniciales se conservaron como evidencia de los resultados obtenidos y de las dificultades encontradas. Con la nueva metodología se completó una evaluación de BitNet b1.58 sobre las 2,376 preguntas de la partición de prueba de ARC-Easy, obteniendo 1,842 respuestas correctas y 534 incorrectas, equivalentes a una exactitud del 77.53\,\%.
 
 \subsection{Conclusiones de los resultados experimentales} \label{sec:conclusiones_resultados} % audit:req=conclusiones_resultados
 
@@ -268,11 +311,12 @@ van en el capítulo \emph{Conclusiones} (Revisión 4).
 \end{guia}
 
 % >>> ESCRIBE AQUÍ las conclusiones de los resultados experimentales <<<
+Los resultados experimentales permitieron identificar diferencias en la exactitud de las respuestas y en los recursos computacionales utilizados durante las evaluaciones iniciales. Estas diferencias se presentan en la Tabla~\ref{tab:resultados_62} y en la Figura~\ref{fig:memoria_62}. Posteriormente, la incorporación de ARC-Easy permitió ampliar el procedimiento de evaluación y obtener resultados cuantitativos de BitNet b1.58, presentados en la Tabla~\ref{tab:resultados_arc_easy}.
 
-Los resultados iniciales sustentan parcialmente la hipótesis planteada, ya que se observaron diferencias en la exactitud de las respuestas y en los recursos computacionales utilizados. La Tabla~\ref{tab:resultados_62} muestra estas diferencias, mientras que la Figura~\ref{fig:memoria_62} permite observar las variaciones entre las implementaciones evaluadas.
+Respecto a los objetivos específicos, se avanzó en la documentación de los modelos, la definición de criterios de evaluación y la implementación de un procedimiento experimental basado en ARC-Easy. Mediante el uso de scripts en Python y archivos CSV, se organizaron las consultas, las respuestas y las métricas obtenidas. Esta metodología permitió completar la evaluación de BitNet b1.58 y establecer un procedimiento para continuar con las implementaciones restantes.
 
-Respecto a los objetivos específicos, se avanzó en la documentación de los modelos, la definición de criterios de evaluación y la realización de las primeras pruebas. También se incorporó ARC-Easy y se organizaron los registros mediante archivos CSV. Con estos cambios en la metodología, se espera obtener nuevos resultados que permitan ampliar y mejorar la comparación entre los modelos.
+Durante las evaluaciones iniciales se observó que la implementación con mayor velocidad de generación y menor consumo de memoria obtuvo una exactitud inferior. Este resultado evidenció diferencias entre las métricas evaluadas y destacó la importancia de considerar tanto la calidad de las respuestas como los recursos computacionales utilizados.
 
-Uno de los resultados inesperados fue que la implementación con mayor velocidad y menor consumo de memoria presentó una exactitud inferior. Esto permitió observar que un mejor rendimiento computacional no garantiza respuestas más correctas.
+Finalmente, las dificultades identificadas durante las evaluaciones iniciales permitieron modificar la metodología y establecer un procedimiento experimental más estructurado. La incorporación de ARC-Easy y la organización de los resultados mediante archivos CSV facilitaron el registro y análisis de la información obtenida, proporcionando una base para continuar con la evaluación de las demás implementaciones.
 
-Finalmente, los errores identificados durante las primeras evaluaciones permitieron modificar la metodología y establecer un procedimiento más estructurado para continuar con el análisis experimental.
+Con la evidencia experimental disponible, no fue posible establecer una conclusión definitiva sobre las diferencias de desempeño entre los modelos planteadas en la hipótesis de investigación.
