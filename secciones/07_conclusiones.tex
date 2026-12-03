@@ -1,3 +1,4 @@
+
 % =====================================================================================
 % REVISIÓN 4  -  Conclusiones y Trabajo futuro  (la Revisión 4 exige TODAS las secciones anteriores terminadas)
 % Escribe tu texto FUERA de los recuadros \begin{guia} ... \end{guia}.
@@ -32,13 +33,23 @@ específico; no mencionar limitaciones.
 
 % >>> ESCRIBE AQUÍ las conclusiones <<<
 
-Durante el desarrollo del proyecto se cumplió parcialmente el objetivo general de generar un estudio comparativo de Grandes Modelos de Lenguaje de 1 bit. Se investigaron distintas propuestas, se recopilaron sus características y se establecieron criterios de selección y diez métricas de evaluación, como se documentó en las secciones \ref{sec:antecedentes}, \ref{sec:estado_arte} y \ref{sec:propuesta}.
+El objetivo general de generar un estudio comparativo de Grandes Modelos de Lenguaje de 1 bit se cumplió parcialmente. Se reunió información de las propuestas identificadas en la literatura, se establecieron criterios de selección y se definieron diez métricas para examinar la calidad de las respuestas, el uso de recursos y las características de implementación. Este trabajo permitió organizar una metodología de evaluación, aunque no se completó la comparación experimental de los cinco modelos prevista inicialmente (secciones~\ref{sec:estado_arte}, \ref{sec:propuesta} y \ref{sec:diseno_experimentos}).
 
-Respecto a los objetivos específicos, se logró recopilar la documentación, establecer los criterios de selección y organizar un conjunto de datos para las pruebas. La metodología comenzó con diez consultas manuales, pero las limitaciones identificadas llevaron a incorporar ARC-Easy, compuesto por 2,376 preguntas, y archivos CSV para registrar los resultados, siguiendo el procedimiento descrito en la sección \ref{sec:diseno_experimentos}. Con este procedimiento se completó la evaluación de BitNet b1.58 y se obtuvieron resultados experimentales. La implementación y comparación de los cinco modelos establecidos inicialmente quedó parcialmente cumplida.
+En relación con los cinco objetivos específicos establecidos en la sección~\ref{sec:objetivos}, se obtuvieron los siguientes resultados:
 
-La evaluación de BitNet permitió comprobar el funcionamiento de la metodología corregida, pero no proporcionó evidencia suficiente para contrastar la hipótesis sobre las diferencias entre modelos. Las principales limitaciones fueron la compatibilidad de algunas implementaciones, la disponibilidad de documentación y los recursos computacionales, aspectos señalados en la sección \ref{subsec:limitaciones}. Por ello, el problema de investigación no quedó completamente resuelto.
+\begin{enumerate}[nosep,leftmargin=*,itemsep=3pt]
+\item Se elaboró un compendio documental de propuestas de 1-bit LLM a partir de publicaciones y recursos técnicos, presentado en los antecedentes y el estado del arte (secciones~\ref{sec:antecedentes} y \ref{sec:estado_arte}).
+\item Se establecieron criterios de selección y diez métricas de evaluación, organizados en la propuesta de solución y el diseño experimental (secciones~\ref{sec:propuesta} y \ref{sec:diseno_experimentos}).
+\item La implementación de los cinco modelos se cumplió parcialmente: se realizaron pruebas iniciales de dos implementaciones y se completó la evaluación de BitNet b1.58 con ARC-Easy (Tabla~\ref{tab:resultados_arc_easy}).
+\item Se dispuso de un conjunto común de datos para las pruebas mediante ARC-Easy y se organizaron las respuestas y métricas en archivos CSV, conforme al procedimiento descrito en la sección~\ref{sec:diseno_experimentos}.
+\item La comparación de los cinco modelos quedó pendiente. Las pruebas iniciales permitieron registrar diferencias descriptivas entre dos implementaciones, pero no constituyeron una comparación equivalente y completa (Tabla~\ref{tab:resultados_62}).
+\end{enumerate}
 
-Finalmente, el proyecto permitió comprender mejor el funcionamiento de los modelos de lenguaje y las propuestas de 1 bit, además de aplicar conocimientos de implementación, manejo de datos y evaluación de tecnologías relacionados con el perfil de Desarrollo de Software Multiplataforma.
+La modificación de la metodología permitió evaluar las 2,376 preguntas de la partición de prueba de ARC-Easy con BitNet b1.58, obteniendo 1,842 respuestas correctas y una exactitud del 77.53\,\% (Tabla~\ref{tab:resultados_arc_easy}). Frente a las primeras diez consultas manuales, esta evaluación aportó un conjunto más amplio y un registro sistemático de los resultados.
+
+En las evaluaciones iniciales se observaron diferencias entre la exactitud, la memoria utilizada y la velocidad de generación: la implementación con mayor exactitud requirió más memoria y generó texto a menor velocidad (Tabla~\ref{tab:resultados_62} y Figura~\ref{fig:memoria_62}). Este comportamiento mostró la importancia de examinar conjuntamente la calidad de las respuestas y el consumo de recursos. Sin embargo, las implementaciones tenían tamaños y formatos de pesos distintos, y la evaluación completa de ARC-Easy se realizó con un solo modelo. Por ello, la evidencia obtenida no permitió aceptar o rechazar de manera concluyente las hipótesis sobre diferencias de desempeño bajo condiciones equivalentes.
+
+Las principales dificultades fueron la compatibilidad de las implementaciones, la disponibilidad de código y documentación y los recursos computacionales, como se señaló en la sección~\ref{subsec:limitaciones}. Aunque no se completó la comparación experimental, se estableció un procedimiento de evaluación y se aplicaron conocimientos de desarrollo de software, automatización, manejo de datos y evaluación de tecnologías vinculados con la formación profesional.
 
 \section{Trabajo futuro} \label{sec:trabajo_futuro} % audit:req=trabajo_futuro
 
@@ -52,8 +63,8 @@ Finalmente, el proyecto permitió comprender mejor el funcionamiento de los mode
 
 % >>> ESCRIBE AQUÍ el trabajo futuro <<<
 
-A corto plazo, se propone continuar con la implementación y evaluación de los modelos de 1 bit que quedaron pendientes, utilizando el conjunto de datos ARC-Easy y el mismo procedimiento aplicado a BitNet b1.58. Se recomienda registrar las respuestas, métricas y configuraciones de cada modelo en archivos CSV para facilitar la revisión de los resultados.
+A corto plazo, se propone consolidar los scripts de evaluación, los archivos CSV, los pesos de los modelos y la documentación de las versiones y configuraciones utilizadas. También se recomienda verificar el procedimiento automatizado de las tres terminales, de modo que las próximas pruebas puedan realizarse y registrarse con los mismos criterios de ARC-Easy.
 
-A mediano plazo, se propone profundizar en el funcionamiento de los distintos modelos de 1 bit, revisando su documentación, requisitos y características de implementación para evitar errores como los identificados durante las primeras pruebas. Esto permitiría realizar evaluaciones más confiables y reunir resultados que faciliten una comparación más amplia entre las propuestas investigadas, así como la incorporación de nuevos modelos. La evaluación completa de otras implementaciones y su comparación bajo condiciones equivalentes quedaron pendientes debido a dificultades de compatibilidad, disponibilidad de código y recursos computacionales.
+A mediano plazo, será necesario completar la implementación y evaluación de los modelos seleccionados que quedaron pendientes. Cada implementación deberá responder las mismas preguntas y registrar, cuando sea posible, las diez métricas definidas. Se recomienda realizar ejecuciones independientes con semillas documentadas y calcular medidas de tendencia central y dispersión, para analizar la estabilidad de los resultados y efectuar comparaciones estadísticas bajo condiciones equivalentes.
 
-A largo plazo, se plantea dar continuidad a la investigación de los modelos de lenguaje de 1 bit, debido a que representan un campo de estudio relativamente reciente y en constante desarrollo. Aunque existen diversas propuestas en la literatura científica, todavía quedan aspectos por investigar y algunas implementaciones presentan información o recursos limitados para su reproducción. También quedó fuera del alcance evaluar su comportamiento en distintos dispositivos, debido a que las pruebas se centraron en un entorno experimental específico. Por ello, se recomienda mantener actualizado el estudio, revisar los avances publicados y considerar tanto los modelos existentes como las nuevas propuestas que puedan desarrollarse.
+A largo plazo, se plantea ampliar el estudio a otros dispositivos y condiciones de ejecución, incorporar nuevas propuestas de modelos de muy baja precisión y analizar con mayor detalle la relación entre exactitud, memoria, velocidad y consumo energético. Estas extensiones permitirían valorar la viabilidad de cada enfoque en distintos escenarios y actualizar el estudio conforme evolucionen las implementaciones disponibles.
